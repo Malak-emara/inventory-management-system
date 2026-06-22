@@ -1,0 +1,121 @@
+{% extends 'base.html' %}
+{% block title %}Reports – InvenCloud{% endblock %}
+{% block page_title %}Reports{% endblock %}
+{% block breadcrumb %}Reports{% endblock %}
+
+{% block content %}
+<div class="row g-3 mb-4">
+  <div class="col-md-4">
+    <div class="stat-card green">
+      <div class="stat-icon green"><i class="fas fa-warehouse"></i></div>
+      <div class="stat-value">${{ "%.2f"|format(total_value) }}</div>
+      <div class="stat-label">Total Inventory Value</div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="stat-card blue">
+      <div class="stat-icon blue"><i class="fas fa-arrow-down"></i></div>
+      <div class="stat-value">+{{ total_in }}</div>
+      <div class="stat-label">Total Units Received</div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="stat-card red">
+      <div class="stat-icon red"><i class="fas fa-arrow-up"></i></div>
+      <div class="stat-value">-{{ total_out }}</div>
+      <div class="stat-label">Total Units Dispatched</div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3 mb-3">
+  <div class="col-lg-5">
+    <div class="card p-4">
+      <h6 style="font-weight:600;margin-bottom:1rem;color:var(--text);">Value by Category</h6>
+      <canvas id="catBar" style="max-height:220px;"></canvas>
+    </div>
+  </div>
+  <div class="col-lg-7">
+    <div class="card">
+      <div class="card-header-bar"><h6>Category Breakdown</h6></div>
+      <div class="table-responsive">
+        <table class="table mb-0">
+          <thead><tr><th>Category</th><th>Units in Stock</th><th>Total Value</th></tr></thead>
+          <tbody>
+            {% for cat, data in by_category.items() %}
+            <tr>
+              <td><span class="badge-cat">{{ cat }}</span></td>
+              <td>{{ data.count }}</td>
+              <td style="font-weight:600;">${{ "%.2f"|format(data.value) }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header-bar"><h6>Full Product Report</h6></div>
+  <div class="table-responsive">
+    <table class="table mb-0">
+      <thead><tr><th>Product</th><th>Category</th><th>Qty</th><th>Unit Price</th><th>Total Value</th><th>Status</th></tr></thead>
+      <tbody>
+        {% for p in products %}
+        <tr>
+          <td style="font-weight:500;">{{ p.name }}</td>
+          <td><span class="badge-cat">{{ p.category }}</span></td>
+          <td>{{ p.quantity }}</td>
+          <td>${{ "%.2f"|format(p.unit_price) }}</td>
+          <td style="font-weight:600;">${{ "%.2f"|format(p.total_value) }}</td>
+          <td>
+            {% if p.quantity==0 %}<span class="badge-status badge-out">Out</span>
+            {% elif p.is_low_stock %}<span class="badge-status badge-low">Low</span>
+            {% else %}<span class="badge-status badge-in-stock">OK</span>{% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const isDark = () => document.documentElement.getAttribute('data-theme') === 'dark';
+const gridColor = () => isDark() ? '#1f2d45' : '#e2e8f0';
+const textColor = () => isDark() ? '#64748b' : '#94a3b8';
+
+const catBar = new Chart(document.getElementById('catBar'), {
+  type: 'bar',
+  data: {
+    labels: {{ by_category.keys()|list|tojson }},
+    datasets: [{
+      label: 'Value ($)',
+      data: [{% for cat, data in by_category.items() %}{{ data.value }},{% endfor %}],
+      backgroundColor: ['#3b82f6','#22c55e','#f59e0b','#ef4444','#8b5cf6'],
+      borderRadius: 8, borderSkipped: false
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: true,
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { grid: { color: gridColor() }, ticks: { color: textColor() } },
+      y: { beginAtZero: true, grid: { color: gridColor() }, ticks: { color: textColor() } }
+    }
+  }
+});
+
+const observer = new MutationObserver(() => {
+  catBar.options.scales.x.grid.color = gridColor();
+  catBar.options.scales.x.ticks.color = textColor();
+  catBar.options.scales.y.grid.color = gridColor();
+  catBar.options.scales.y.ticks.color = textColor();
+  catBar.update();
+});
+observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+</script>
+{% endblock %}

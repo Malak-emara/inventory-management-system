@@ -1,0 +1,193 @@
+{% extends 'base.html' %}
+{% block title %}Dashboard – InvenCloud{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+{% block breadcrumb %}Overview{% endblock %}
+
+{% block content %}
+<!-- STAT CARDS -->
+<div class="row g-3 mb-4">
+  <div class="col-6 col-xl-3">
+    <div class="stat-card blue">
+      <div class="stat-icon blue"><i class="fas fa-box"></i></div>
+      <div class="stat-value">{{ total_products }}</div>
+      <div class="stat-label">Total Products</div>
+    </div>
+  </div>
+  <div class="col-6 col-xl-3">
+    <div class="stat-card green">
+      <div class="stat-icon green"><i class="fas fa-dollar-sign"></i></div>
+      <div class="stat-value">${{ "%.0f"|format(total_value) }}</div>
+      <div class="stat-label">Inventory Value</div>
+    </div>
+  </div>
+  <div class="col-6 col-xl-3">
+    <div class="stat-card amber">
+      <div class="stat-icon amber"><i class="fas fa-triangle-exclamation"></i></div>
+      <div class="stat-value">{{ low_stock_items|length }}</div>
+      <div class="stat-label">Low Stock Alerts</div>
+    </div>
+  </div>
+  <div class="col-6 col-xl-3">
+    <div class="stat-card red">
+      <div class="stat-icon red"><i class="fas fa-ban"></i></div>
+      <div class="stat-value">{{ products|selectattr('quantity','equalto',0)|list|length }}</div>
+      <div class="stat-label">Out of Stock</div>
+    </div>
+  </div>
+</div>
+
+{% if low_stock_items %}
+<div class="alert-low-stock mb-4">
+  <i class="fas fa-bell"></i>
+  <span><strong>{{ low_stock_items|length }} item(s)</strong> need restocking.</span>
+  <a href="{{ url_for('alerts') }}" class="ms-auto fw-semibold" style="color:inherit;">View Alerts →</a>
+</div>
+{% endif %}
+
+<!-- CHARTS ROW -->
+<div class="row g-3 mb-3">
+  <div class="col-lg-5">
+    <div class="card h-100">
+      <div class="card-header-bar">
+        <h6>Stock by Category</h6>
+      </div>
+      <div class="p-4 d-flex align-items-center justify-content-center" style="min-height:260px;">
+        <div class="chart-wrap" style="max-width:260px;">
+          <canvas id="donutChart"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-7">
+    <div class="card h-100">
+      <div class="card-header-bar">
+        <h6>Product Stock Levels</h6>
+      </div>
+      <div class="p-3" style="min-height:260px;">
+        <canvas id="barChart" style="width:100%;height:220px;"></canvas>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- BOTTOM ROW -->
+<div class="row g-3">
+  <div class="col-lg-7">
+    <div class="card">
+      <div class="card-header-bar">
+        <h6>All Products</h6>
+        <a href="{{ url_for('products') }}" class="btn btn-outline-primary btn-sm">View All</a>
+      </div>
+      <div class="table-responsive">
+        <table class="table mb-0">
+          <thead><tr>
+            <th>Product</th><th>Category</th><th>Qty</th><th>Value</th><th>Status</th>
+          </tr></thead>
+          <tbody>
+            {% for p in products %}
+            <tr>
+              <td class="fw-500">{{ p.name }}</td>
+              <td><span class="badge-cat">{{ p.category }}</span></td>
+              <td>{{ p.quantity }}</td>
+              <td>${{ "%.2f"|format(p.total_value) }}</td>
+              <td>
+                {% if p.quantity == 0 %}<span class="badge-status badge-out">Out of Stock</span>
+                {% elif p.is_low_stock %}<span class="badge-status badge-low">Low Stock</span>
+                {% else %}<span class="badge-status badge-in-stock">In Stock</span>{% endif %}
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="card">
+      <div class="card-header-bar">
+        <h6>Recent Orders</h6>
+        <a href="{{ url_for('orders') }}" class="btn btn-outline-primary btn-sm">New Order</a>
+      </div>
+      <div class="table-responsive">
+        <table class="table mb-0">
+          <thead><tr><th>Product</th><th>Type</th><th>Qty</th><th>Date</th></tr></thead>
+          <tbody>
+            {% for o in recent_orders %}
+            <tr>
+              <td>{{ o.product.name }}</td>
+              <td>
+                <span class="badge-status {% if o.order_type=='IN' %}badge-in-stock{% else %}badge-out{% endif %}">
+                  {{ o.order_type }}
+                </span>
+              </td>
+              <td>{{ o.quantity }}</td>
+              <td style="font-size:.78rem;color:var(--text-muted);">{{ o.created_at.strftime('%b %d') }}</td>
+            </tr>
+            {% else %}
+            <tr><td colspan="4" style="text-align:center;color:var(--text-muted);padding:2rem;">No orders yet</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const isDark = () => document.documentElement.getAttribute('data-theme') === 'dark';
+const gridColor = () => isDark() ? '#1f2d45' : '#e2e8f0';
+const textColor = () => isDark() ? '#64748b' : '#94a3b8';
+
+// Donut
+const catMap = {};
+{% for p in products %}catMap["{{ p.category }}"] = (catMap["{{ p.category }}"] || 0) + {{ p.quantity }};{% endfor %}
+const palette = ['#3b82f6','#22c55e','#f59e0b','#ef4444','#8b5cf6','#06b6d4','#ec4899'];
+
+const donut = new Chart(document.getElementById('donutChart'), {
+  type: 'doughnut',
+  data: {
+    labels: Object.keys(catMap),
+    datasets: [{ data: Object.values(catMap), backgroundColor: palette, borderWidth: 3, borderColor: 'transparent', hoverOffset: 6 }]
+  },
+  options: {
+    cutout: '68%', responsive: true, maintainAspectRatio: true,
+    plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, padding: 14, color: textColor(), font: { size: 12 } } } }
+  }
+});
+
+// Bar
+const barLabels = {{ products|map(attribute='name')|list|tojson }};
+const barData   = {{ products|map(attribute='quantity')|list|tojson }};
+
+const bar = new Chart(document.getElementById('barChart'), {
+  type: 'bar',
+  data: {
+    labels: barLabels,
+    datasets: [{ label: 'Qty', data: barData, backgroundColor: '#3b82f6', borderRadius: 6, borderSkipped: false }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { grid: { color: gridColor() }, ticks: { color: textColor(), maxRotation: 30 } },
+      y: { beginAtZero: true, grid: { color: gridColor() }, ticks: { color: textColor() } }
+    }
+  }
+});
+
+// Update charts on theme change
+const observer = new MutationObserver(() => {
+  donut.options.plugins.legend.labels.color = textColor();
+  donut.update();
+  bar.options.scales.x.grid.color = gridColor();
+  bar.options.scales.x.ticks.color = textColor();
+  bar.options.scales.y.grid.color = gridColor();
+  bar.options.scales.y.ticks.color = textColor();
+  bar.update();
+});
+observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+</script>
+{% endblock %}

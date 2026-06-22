@@ -1,0 +1,62 @@
+{% extends 'base.html' %}
+{% block title %}Alerts – InvenCloud{% endblock %}
+{% block page_title %}Stock Alerts{% endblock %}
+{% block breadcrumb %}Alerts{% endblock %}
+
+{% block content %}
+{% if out_of_stock %}
+<div class="card mb-4">
+  <div class="card-header-bar" style="border-left:4px solid var(--danger);">
+    <h6 style="color:var(--danger);"><i class="fas fa-circle-xmark me-2"></i>Out of Stock — {{ out_of_stock|length }} item(s)</h6>
+  </div>
+  <div class="table-responsive">
+    <table class="table mb-0">
+      <thead><tr><th>Product</th><th>Category</th><th>Supplier</th><th>Action</th></tr></thead>
+      <tbody>
+        {% for p in out_of_stock %}
+        <tr>
+          <td style="font-weight:500;">{{ p.name }}</td>
+          <td><span class="badge-cat">{{ p.category }}</span></td>
+          <td style="color:var(--text-muted);">{{ p.supplier or '—' }}</td>
+          <td><a href="{{ url_for('orders') }}" class="btn btn-sm btn-primary">Restock</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+
+{% if low_stock %}
+<div class="card">
+  <div class="card-header-bar" style="border-left:4px solid var(--warning);">
+    <h6 style="color:var(--warning);"><i class="fas fa-triangle-exclamation me-2"></i>Low Stock — {{ low_stock|length }} item(s)</h6>
+  </div>
+  <div class="table-responsive">
+    <table class="table mb-0">
+      <thead><tr><th>Product</th><th>Category</th><th>Current Qty</th><th>Threshold</th><th>Supplier</th><th>Action</th></tr></thead>
+      <tbody>
+        {% for p in low_stock %}{% if p.quantity > 0 %}
+        <tr>
+          <td style="font-weight:500;">{{ p.name }}</td>
+          <td><span class="badge-cat">{{ p.category }}</span></td>
+          <td style="color:var(--warning);font-weight:700;">{{ p.quantity }}</td>
+          <td style="color:var(--text-muted);">{{ p.low_stock_threshold }}</td>
+          <td style="color:var(--text-muted);">{{ p.supplier or '—' }}</td>
+          <td><a href="{{ url_for('orders') }}" class="btn btn-sm btn-outline-primary">Restock</a></td>
+        </tr>
+        {% endif %}{% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+
+{% if not out_of_stock and not low_stock %}
+<div style="text-align:center;padding:5rem 0;">
+  <div class="stat-icon green" style="margin:0 auto 1rem;width:64px;height:64px;font-size:1.8rem;"><i class="fas fa-circle-check"></i></div>
+  <h4 style="font-weight:700;">All stock levels are healthy!</h4>
+  <p style="color:var(--text-muted);">No alerts at this time.</p>
+</div>
+{% endif %}
+{% endblock %}

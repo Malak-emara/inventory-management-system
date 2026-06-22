@@ -1,0 +1,88 @@
+{% extends 'base.html' %}
+{% block title %}Orders – InvenCloud{% endblock %}
+{% block page_title %}Orders & Shipments{% endblock %}
+{% block breadcrumb %}Orders{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+  <div class="col-lg-4">
+    <div class="card p-4">
+      <div class="d-flex align-items-center gap-3 mb-4">
+        <div class="stat-icon blue" style="margin:0;"><i class="fas fa-arrow-right-arrow-left"></i></div>
+        <div>
+          <div style="font-weight:700;color:var(--text);">Record Order</div>
+          <div style="font-size:.8rem;color:var(--text-muted);">Update stock levels</div>
+        </div>
+      </div>
+      <form method="POST" id="orderForm">
+  {{ form.hidden_tag() }}  <!-- ⬅️ ADD THIS LINE RIGHT HERE -->
+  <div class="mb-3">
+    <label class="form-label">Product</label>
+    <select name="product_id" class="form-select" required>
+      <option value="">Select a product…</option>
+      {% for p in products %}<option value="{{ p.id }}">{{ p.name }} ({{ p.quantity }} in stock)</option>{% endfor %}
+    </select>
+  </div>
+
+        <div class="mb-3">
+          <label class="form-label">Order Type</label>
+          <div class="d-flex gap-2">
+            <div class="order-type-btn active-in" id="btn-in" onclick="selectType('IN')">
+              <i class="fas fa-arrow-down me-1"></i>Stock IN
+            </div>
+            <div class="order-type-btn" id="btn-out" onclick="selectType('OUT')">
+              <i class="fas fa-arrow-up me-1"></i>Stock OUT
+            </div>
+          </div>
+          <input type="hidden" name="order_type" id="order_type" value="IN"/>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label">Quantity</label>
+          <input type="number" name="quantity" class="form-control" min="1" required placeholder="e.g. 50"/>
+        </div>
+        <div class="mb-4">
+          <label class="form-label">Note (optional)</label>
+          <input type="text" name="note" class="form-control" placeholder="e.g. Supplier delivery, Sale #123"/>
+        </div>
+        <button type="submit" class="btn btn-primary w-100"><i class="fas fa-check me-1"></i>Record Order</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="col-lg-8">
+    <div class="card">
+      <div class="card-header-bar"><h6>Order History</h6></div>
+      <div class="table-responsive">
+        <table class="table mb-0">
+          <thead><tr><th>#</th><th>Product</th><th>Type</th><th>Qty</th><th>Note</th><th>Date</th></tr></thead>
+          <tbody>
+            {% for o in orders %}
+            <tr>
+              <td style="color:var(--text-muted);font-size:.78rem;">{{ o.id }}</td>
+              <td style="font-weight:500;">{{ o.product.name }}</td>
+              <td><span class="badge-status {% if o.order_type=='IN' %}badge-in-stock{% else %}badge-out{% endif %}">{{ o.order_type }}</span></td>
+              <td>{{ o.quantity }}</td>
+              <td style="color:var(--text-muted);font-size:.82rem;">{{ o.note or '—' }}</td>
+              <td style="color:var(--text-muted);font-size:.78rem;">{{ o.created_at.strftime('%b %d, %Y') }}</td>
+            </tr>
+            {% else %}
+            <tr><td colspan="6" style="text-align:center;padding:3rem;color:var(--text-muted);">No orders yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function selectType(type) {
+  document.getElementById('order_type').value = type;
+  document.getElementById('btn-in').className  = 'order-type-btn' + (type==='IN'  ? ' active-in'  : '');
+  document.getElementById('btn-out').className = 'order-type-btn' + (type==='OUT' ? ' active-out' : '');
+}
+</script>
+{% endblock %}

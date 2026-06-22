@@ -1,0 +1,60 @@
+{% extends 'base.html' %}
+{% block title %}{% if product %}Edit{% else %}Add{% endif %} Product – InvenCloud{% endblock %}
+{% block page_title %}{% if product %}Edit Product{% else %}Add Product{% endif %}{% endblock %}
+{% block breadcrumb %}Products › {% if product %}Edit{% else %}Add{% endif %}{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-5">
+    <div class="card p-4">
+      <div class="mb-4 d-flex align-items-center gap-3">
+        <div class="stat-icon {% if product %}amber{% else %}blue{% endif %}" style="margin:0;">
+          <i class="fas {% if product %}fa-pen{% else %}fa-plus{% endif %}"></i>
+        </div>
+        <div>
+          <div style="font-weight:700;font-size:1rem;">{% if product %}Edit "{{ product.name }}"{% else %}New Product{% endif %}</div>
+          <div style="font-size:.8rem;color:var(--text-muted);">Fill in the details below</div>
+        </div>
+      </div>
+
+      <form method="POST">
+  {{ form.hidden_tag() }}  <!-- ⬅️ ADD THIS LINE RIGHT HERE -->
+  <div class="mb-3">
+    <label class="form-label">Product Name</label>
+    <input type="text" name="name" class="form-control" value="{{ product.name if product else '' }}" required placeholder="e.g. Wireless Keyboard"/>
+  </div>
+        <div class="row g-3 mb-3">
+          <div class="col-6">
+            <label class="form-label">Category</label>
+            <input type="text" name="category" class="form-control" value="{{ product.category if product else '' }}" required placeholder="e.g. Electronics"/>
+          </div>
+          <div class="col-6">
+            <label class="form-label">Supplier</label>
+            <input type="text" name="supplier" class="form-control" value="{{ product.supplier if product else '' }}" placeholder="e.g. Logitech"/>
+          </div>
+        </div>
+        <div class="row g-3 mb-4">
+          <div class="col-4">
+            <label class="form-label">Quantity</label>
+            <input type="number" name="quantity" class="form-control" min="0" value="{{ product.quantity if product else 0 }}" required/>
+          </div>
+          <div class="col-4">
+            <label class="form-label">Unit Price ($)</label>
+            <input type="number" name="unit_price" class="form-control" step="0.01" min="0" value="{{ product.unit_price if product else '' }}" required/>
+          </div>
+          <div class="col-4">
+            <label class="form-label">Alert When Below</label>
+            <input type="number" name="low_stock_threshold" class="form-control" min="0" value="{{ product.low_stock_threshold if product else 10 }}"/>
+          </div>
+        </div>
+        <div class="d-flex gap-2">
+          <button type="submit" class="btn btn-primary flex-fill">
+            <i class="fas fa-save me-1"></i>{% if product %}Save Changes{% else %}Add Product{% endif %}
+          </button>
+          <a href="{{ url_for('products') }}" class="btn btn-outline-secondary">Cancel</a>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
